@@ -15,8 +15,9 @@ import {
 } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { useAuth, UserRole } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext";
 
+type UserRole = "restaurant-admin" | "super-admin" | "staff";
 const roles = [
     {
         id: "restaurant-admin",

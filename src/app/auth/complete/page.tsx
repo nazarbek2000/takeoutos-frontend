@@ -11,9 +11,33 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function CompletePage() {
     const router = useRouter();
+    const { user } = useAuth();
+
+    const handleGetStarted = () => {
+        // Redirect based on user role
+        if (!user || !user.role) {
+            router.push("/auth/login");
+            return;
+        }
+
+        switch (user.role) {
+            case "restaurant-admin":
+                router.push("/dashboard");
+                break;
+            case "super-admin":
+                router.push("/superadmin");
+                break;
+            case "staff":
+                router.push("/kitchen");
+                break;
+            default:
+                router.push("/auth/login");
+        }
+    };
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-background to-muted/20 p-4">
@@ -51,44 +75,20 @@ export default function CompletePage() {
                             className="space-y-4"
                         >
                             <div className="rounded-lg bg-muted/50 p-4">
-                                <h3 className="mb-3 font-semibold">What&apos;s next?</h3>
+                                <h3 className="mb-2 font-semibold">What&apos;s next?</h3>
                                 <ul className="space-y-2 text-sm text-muted-foreground">
-                                    <motion.li
-                                        initial={{ opacity: 0, x: -10 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: 0.5 }}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                                        Account created
-                                    </motion.li>
-                                    <motion.li
-                                        initial={{ opacity: 0, x: -10 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: 0.6 }}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                                        Role selected
-                                    </motion.li>
-                                    <motion.li
-                                        initial={{ opacity: 0, x: -10 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: 0.7 }}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                                        Restaurants added
-                                    </motion.li>
+                                    <li>• Explore your dashboard</li>
+                                    <li>• Set up your menu</li>
+                                    <li>• Manage your team</li>
+                                    <li>• Start taking orders</li>
                                 </ul>
                             </div>
-
                             <Button
+                                onClick={handleGetStarted}
                                 className="w-full"
                                 size="lg"
-                                onClick={() => router.push("/dashboard")}
                             >
-                                Go to Dashboard
+                                Get Started
                             </Button>
                         </motion.div>
                     </CardContent>

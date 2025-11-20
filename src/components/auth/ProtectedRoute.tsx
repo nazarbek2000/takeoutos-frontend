@@ -2,7 +2,9 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth, UserRole } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext";
+
+type UserRole = "restaurant-admin" | "super-admin" | "staff";
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -10,10 +12,15 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-    const { user, isAuthenticated } = useAuth();
+    const { user, isAuthenticated, hydrated } = useAuth();
     const router = useRouter();
 
     useEffect(() => {
+        // Wait for hydration to complete before checking auth
+        if (!hydrated) {
+            return;
+        }
+
         // Not authenticated - redirect to login
         if (!isAuthenticated || !user) {
             router.push("/auth/login");
@@ -37,7 +44,16 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
                     router.push("/auth/login");
             }
         }
-    }, [isAuthenticated, user, allowedRoles, router]);
+    }, [hydrated, isAuthenticated, user, allowedRoles, router]);
+
+    // Show loading while hydrating
+    if (!hydrated) {
+        return (
+            <div className="flex min-h-screen items-center justify-center">
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+            </div>
+        );
+    }
 
     // Don't render if not authenticated or wrong role
     if (!isAuthenticated || !user || (user.role && !allowedRoles.includes(user.role))) {

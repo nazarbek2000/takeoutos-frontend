@@ -3,46 +3,65 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-export type UserRole = "restaurant-admin" | "super-admin" | "staff" | null;
+type UserRole = "restaurant-admin" | "super-admin" | "staff";
 
 interface User {
-    id: string;
-    name: string;
     email: string;
+    name: string;
     role: UserRole;
 }
 
 interface AuthContextType {
     user: User | null;
-    login: (email: string, password: string, role?: UserRole) => void;
+    isAuthenticated: boolean;
+    hydrated: boolean;
+    login: (email: string, password: string, role: UserRole) => void;
     logout: () => void;
     setUserRole: (role: UserRole) => void;
-    isAuthenticated: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
+    const [hydrated, setHydrated] = useState(false);
     const router = useRouter();
 
-    // Load user from localStorage on mount
+    // Initialize auth state from localStorage BEFORE first render
     useEffect(() => {
+        // Load from localStorage synchronously
         const storedUser = localStorage.getItem("user");
+        const storedRole = localStorage.getItem("role");
+
         if (storedUser) {
-            setUser(JSON.parse(storedUser));
+            try {
+                const parsedUser = JSON.parse(storedUser);
+                // If role exists in localStorage but not in user object, update it
+                if (storedRole && parsedUser.role !== storedRole) {
+                    parsedUser.role = storedRole;
+                }
+                setUser(parsedUser);
+            } catch (error) {
+                console.error("Failed to parse user from localStorage:", error);
+                localStorage.removeItem("user");
+                localStorage.removeItem("role");
+            }
         }
+
+        // Mark as hydrated
+        setHydrated(true);
     }, []);
 
-    const login = (email: string, password: string, role?: UserRole) => {
+    const login = (email: string, password: string, role: UserRole) => {
         const newUser: User = {
-            id: "1",
-            name: "Admin User",
             email,
-            role: role || "restaurant-admin",
+            name: email.split("@")[0],
+            role,
         };
+
         setUser(newUser);
         localStorage.setItem("user", JSON.stringify(newUser));
+        localStorage.setItem("role", role);
     };
 
     const logout = () => {
@@ -57,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const updatedUser = { ...user, role };
             setUser(updatedUser);
             localStorage.setItem("user", JSON.stringify(updatedUser));
+            localStorage.setItem("role", role);
         }
     };
 
@@ -64,10 +84,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         <AuthContext.Provider
             value={{
                 user,
+                isAuthenticated: !!user,
+                hydrated,
                 login,
                 logout,
                 setUserRole,
-                isAuthenticated: !!user,
             }}
         >
             {children}
